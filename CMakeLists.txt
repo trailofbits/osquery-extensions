@@ -164,3 +164,38 @@ trailofbitsExtensionsMain()
 # If the user has generated extensions using the new generate_osquery_extension_group
 # function, then this call will generate the bundle
 generateOsqueryExtensionGroup()
+
+# Build the trailofbits_extensions_zip target to package the selected extensions.
+function(addTrailOfBitsArchive)
+  set(targets)
+  set(options)
+  if(TARGET "${OSQUERY_EXTENSION_GROUP_NAME}")
+    list(APPEND targets "${OSQUERY_EXTENSION_GROUP_NAME}")
+    list(APPEND options "-Dgroup=$<TARGET_FILE:${OSQUERY_EXTENSION_GROUP_NAME}>")
+  endif()
+  if(TARGET network_monitor)
+    list(APPEND targets network_monitor)
+    list(APPEND options "-Dnetwork_monitor=$<TARGET_FILE:network_monitor>")
+  endif()
+  if(NOT targets)
+    return()
+  endif()
+
+  if(APPLE)
+    set(platform macos)
+  else()
+    string(TOLOWER "${CMAKE_SYSTEM_NAME}" platform)
+  endif()
+  set(name "${OSQUERY_EXTENSION_GROUP_NAME}-${platform}-v${OSQUERY_EXTENSION_GROUP_VERSION}.zip")
+  add_custom_target(trailofbits_extensions_zip
+    COMMAND "${CMAKE_COMMAND}" ${options}
+            "-Darchive=${CMAKE_CURRENT_BINARY_DIR}/${name}"
+            "-Dosquery=${CMAKE_SOURCE_DIR}" "-Djson11=$<TARGET_EXISTS:json11>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/package.cmake"
+    DEPENDS ${targets}
+    COMMENT "Packaging ${name}"
+    VERBATIM
+  )
+endfunction()
+
+addTrailOfBitsArchive()
